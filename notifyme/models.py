@@ -19,6 +19,7 @@ class MonitorType(str, Enum):
     FINANCE_CENTER = "finance_center"
     PENFED = "penfed"
     CONNECTION = "connection"
+    HOME_CENTER = "home_center"
 
 
 @dataclass

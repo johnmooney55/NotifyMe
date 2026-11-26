@@ -8,6 +8,7 @@ An agentic monitoring and notification system that watches for changes and alert
 - **News Monitors** - Track Google News/RSS feeds with optional AI filtering
 - **Hybrid Monitors** - Combine news feeds with agentic filtering to reduce false positives
 - **Finance Center Monitors** - Alert on expiring credits and card benefits from the Finance Center server
+- **HomeCenter Monitor** - Alert when the HomeCenter hub loses Google access, stops syncing, or a camera/device goes offline
 - **Smart Notifications** - Only notifies on state changes, not repeated checks
 - **Background Scheduling** - Runs automatically via macOS launchd
 
@@ -57,6 +58,9 @@ IMAP_PASSWORD=your-gmail-app-password  # Same as SMTP or separate app password
 
 # Required for the finance_center monitor (expiring credits/benefits)
 FINANCE_CENTER_TOKEN=  # FC_API_TOKEN from ~/finance-center/server/.env on the mini
+
+# Required for the home_center monitor (HomeCenter hub health)
+HOME_CENTER_TOKEN=  # the hub's API bearer token
 ```
 
 ## Quick Start
@@ -164,6 +168,41 @@ notifyme add \
 **Notification behaviour:** state is keyed on `{item id}:{status}`, so a credit
 expiring in three weeks does not generate a daily email as the countdown ticks
 down — but an item escalating from warning to critical does alert again.
+
+### HomeCenter Monitor (hub health)
+Health-only watch on the HomeCenter hub on the Mac mini: is Google still
+linked, is it syncing, are the wired cameras still producing pictures, and is
+anything reporting itself offline. No event/motion alerts.
+
+```bash
+notifyme add --type home_center --name "HomeCenter" --interval 5
+```
+
+**Requirements:**
+- Set `HOME_CENTER_TOKEN` in `.env` (the hub's API bearer token)
+- The hub must be running; the monitor defaults to `http://127.0.0.1:8083`
+  (override with `--url`). It reads `GET /health` (no auth) and
+  `GET /v1/devices` (Bearer token).
+
+**Config options** (via the monitor's `config`):
+- `sync_stale_minutes` — provider sync considered stalled (default 60)
+- `still_stale_minutes` — wired camera picture considered stale (default 120)
+
+**What it alerts on:**
+- Google access lost (`authorized == false`)
+- Sync stalled (`lastSyncAt` older than `sync_stale_minutes`; not raised while
+  access is lost, which already explains it)
+- Wired camera/doorbell (`batteryPowered == false`) with no new picture in
+  `still_stale_minutes` — battery and unknown-power cameras are skipped, since
+  they only take pictures on events
+- Any device reporting `online == false`
+
+**Notification behaviour:** each problem's id is anchored on a timestamp that
+stops moving during the outage (`lastSyncAt`, `thumbnailAt`, `updatedAt`), so
+an outage mails once however long it lasts, and a later outage mails again.
+When every problem has cleared, one "all clear" mail is sent, then silence.
+If the hub itself is unreachable, the standard check-failure and recovery
+mails cover it.
 
 ### Options
 

@@ -43,7 +43,7 @@ def cli(ctx: click.Context, db_path: str | None, verbose: bool) -> None:
 @click.option(
     "--type", "-t", "monitor_type",
     required=True,
-    type=click.Choice(["agentic", "news", "webpage", "price", "rss", "api", "credits", "finance_center", "penfed", "connection"]),
+    type=click.Choice(["agentic", "news", "webpage", "price", "rss", "api", "credits", "finance_center", "penfed", "connection", "home_center"]),
     help="Monitor type",
 )
 @click.option("--url", "-u", required=False, help="URL to monitor (not required for credits type)")
@@ -103,6 +103,9 @@ def add(
         # Finance Center's API is on this machine; loopback is the sane default
         # and keeps the check working even if the tailnet layer is what broke.
         url = url or "http://127.0.0.1:8081"
+    elif mtype == MonitorType.HOME_CENTER:
+        # HomeCenter's hub listens on loopback on the mini.
+        url = url or "http://127.0.0.1:8083"
     elif not url:
         raise click.ClickException(f"{monitor_type} monitors require --url")
 

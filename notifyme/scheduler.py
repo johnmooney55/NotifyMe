@@ -10,6 +10,7 @@ from .checkers import (
     FinanceCenterChecker,
     PenFedChecker,
     ConnectionChecker,
+    HomeCenterChecker,
     NewsChecker,
     PriceChecker,
     WebpageChecker,
@@ -33,6 +34,7 @@ CHECKER_MAP: dict[MonitorType, type[BaseChecker]] = {
     MonitorType.FINANCE_CENTER: FinanceCenterChecker,
     MonitorType.PENFED: PenFedChecker,
     MonitorType.CONNECTION: ConnectionChecker,
+    MonitorType.HOME_CENTER: HomeCenterChecker,
 }
 
 
